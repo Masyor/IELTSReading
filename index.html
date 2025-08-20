@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Reading Mock Test</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f4f7f9; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #333; }
+        .container { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); width: 90%; max-width: 1200px; }
+        #app, #teacher-portal, #results-page { display: none; }
+        #welcome-page { display: block; }
+
+        .form-section { text-align: center; max-width: 500px; margin: 0 auto; }
+        .form-section input, .form-section select { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .form-section button { padding: 12px 20px; background-color: #005f9e; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.3s; }
+        .form-section button:hover { background-color: #004a7a; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; }
+        .timer { font-size: 1.8em; font-weight: bold; color: #d9534f; }
+        .test-sections { display: flex; margin-bottom: 20px; }
+        .test-sections button { flex: 1; padding: 10px; border: 1px solid #ddd; background-color: #f8f8f8; cursor: pointer; transition: background-color 0.3s; }
+        .test-sections button.active { background-color: #e9ecef; }
+        
+        .main-content { display: flex; gap: 20px; }
+        .article-panel, .questions-panel { flex: 1; padding: 15px; border: 1px solid #ddd; border-radius: 4px; height: 60vh; overflow-y: auto; }
+        
+        .article-text { line-height: 1.6; user-select: text; }
+        .highlight { background-color: #fffb00; padding: 1px 0; }
+        .unhighlight-btn { margin-top: 10px; padding: 5px 10px; background-color: #f0ad4e; color: white; border: none; border-radius: 4px; cursor: pointer; }
+
+        .question { margin-bottom: 20px; }
+        .question h4 { margin-top: 0; }
+        .question-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #fff; border-top: 1px solid #ddd; padding: 10px 0; text-align: center; box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1); z-index: 1000; }
+        .question-nav button { margin: 0 5px; padding: 8px 12px; border: 1px solid #ccc; background-color: #f1f1f1; border-radius: 4px; cursor: pointer; transition: background-color 0.3s; }
+        .question-nav button.answered { background-color: #28a745; color: white; border-color: #218838; }
+        .question-nav button:hover:not(.answered) { background-color: #e2e6ea; }
+
+        .results-page { text-align: center; }
+        .results-page h2 { color: #005f9e; }
+        .review-answers { margin-top: 20px; text-align: left; }
+        .review-answers .result-item { padding: 10px; border-bottom: 1px solid #eee; }
+        .result-item.correct { color: #28a745; }
+        .result-item.incorrect { color: #d9534f; }
+        
+        .firebase-status { margin-top: 20px; font-style: italic; color: #777; }
+
+        /* Teacher Portal Styles */
+        #teacher-portal {
+            display: none;
+            text-align: center;
+        }
+
+        #password-form {
+            margin-top: 50px;
+        }
+
+        #teacher-results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        #teacher-results-table th,
+        #teacher-results-table td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: left;
+        }
+
+        #teacher-results-table th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <div id="welcome-page" class="form-section">
+            <h2>IELTS Reading Mock Test</h2>
+            <p>Please enter your details to begin the test.</p>
+            <input type="text" id="studentId" placeholder="Student ID" required>
+            <input type="text" id="firstName" placeholder="First Name" required>
+            <input type="text" id="surname" placeholder="Surname" required>
+            <select id="campus">
+                <option value="">Select Campus</option>
+                <option value="CA">CA</option>
+                <option value="SM">SM</option>
+                <option value="SP">SP</option>
+                <option value="SR">SR</option>
+                <option value="TK">TK</option>
+                <option value="TTP">TTP</option>
+            </select>
+            <select id="testSelector"></select>
+            <button id="startButton">Start Test</button>
+            <p style="margin-top: 20px;">
+                <button id="showTeacherPortalBtn">Teacher Portal</button>
+            </p>
+        </div>
+
+        <div id="app">
+            <div class="header">
+                <div class="timer" id="timer">60:00</div>
+                <div>
+                    <button id="unhighlightBtn" class="unhighlight-btn">Clear Highlights</button>
+                    <button id="submitBtn" class="form-section button">End Test</button>
+                </div>
+            </div>
+
+            <div class="test-sections" id="section-nav">
+                <button data-section="1">Section 1</button>
+                <button data-section="2">Section 2</button>
+                <button data-section="3">Section 3</button>
+            </div>
+            
+            <div class="main-content">
+                <div class="article-panel">
+                    <div id="article-content"></div>
+                </div>
+                <div class="questions-panel">
+                    <div id="questions-content"></div>
+                </div>
+            </div>
+            
+            <div class="question-nav" id="question-nav"></div>
+        </div>
+        
+        <div id="results-page">
+            <div class="results-page">
+                <h2>Test Results</h2>
+                <p><strong>Correct Answers:</strong> <span id="correct-count"></span> / 40</p>
+                <div class="firebase-status">Saving score to Firebase...</div>
+            </div>
+            <div class="review-answers" id="review-answers"></div>
+        </div>
+
+        <div id="teacher-portal">
+            <h2>Teacher Portal</h2>
+            <div id="password-form">
+                <div class="input-group">
+                    <label for="portalPassword">Password:</label>
+                    <input type="password" id="portalPassword" required>
+                </div>
+                <button id="portalLoginBtn">Login</button>
+            </div>
+            <div id="teacher-results-container" style="display:none;">
+                <p style="font-style: italic;" class="portal-status"></p>
+                <table id="teacher-results-table">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>First Name</th>
+                            <th>Surname</th>
+                            <th>Campus</th>
+                            <th>Test Score</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+            <p style="text-align:center; margin-top: 20px;">
+                <button id="showWelcomePageBtn">Back to Home</button>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-firestore.js"></script>
+    
+    <script type="module" src="js/app.js"></script>
+    
+    <script type="module" src="js/teacher-portal.js"></script>
+</body>
+</html>
